@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Be My Valentine 💘</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+
+<!-- Confetti -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<!-- Screenshot -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(-45deg, #ff9a9e, #fad0c4, #fbc2eb, #a18cd1);
+  background-size: 400% 400%;
+  animation: bgMove 12s ease infinite;
+  font-family: "Poppins", sans-serif;
+  overflow: hidden;
+}
+
+@keyframes bgMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.card {
+  width: min(92%, 420px);
+  padding: 40px 30px 45px;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(18px);
+  border-radius: 28px;
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.25);
+  position: relative;
+  animation: cardIn 1s ease;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(30px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.emoji {
+  font-size: 70px;
+  animation: heartbeat 1.8s infinite;
+}
+
+@keyframes heartbeat {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+h2 {
+  font-family: "Playfair Display", serif;
+  font-size: 26px;
+  color: #4a1c2f;
+  margin: 15px 0 25px;
+}
+
+.buttons {
+  position: relative;
+  height: 100px;
+}
+
+button {
+  position: absolute;
+  padding: 14px 36px;
+  border-radius: 40px;
+  border: none;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+#yes {
+  left: 15%;
+  background: linear-gradient(135deg, #ff4d6d, #ff758f);
+  color: white;
+  transform-origin: center;
+}
+
+#no {
+  background: white;
+  color: #777;
+  position: fixed; /* SE MUEVE POR TODA LA PANTALLA */
+  left: 60%;
+  top: 60%;
+}
+
+.hint {
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #b30000;
+}
+
+/* Gato hablando */
+.catTalk {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  opacity: 0;
+  transition: 0.3s;
+}
+
+/* Corazones */
+.heart {
+  position: absolute;
+  bottom: -20px;
+  animation: floatUp linear forwards;
+  pointer-events: none;
+}
+
+@keyframes floatUp {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-120vh); opacity: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="card" id="card">
+  <div class="catTalk" id="catTalk">Di que SÍ 😼</div>
+  <div class="emoji" id="cat">🐱❤️</div>
+
+  <h2>Amorcito,<br>Lelita hermosa te gustaría ser mi San Valentin?</h2>
+
+  <div class="buttons">
+    <button id="yes">Siiiiii tontito 💖</button>
+    <button id="no">ÑO 🙈</button>
+  </div>
+
+  <div class="hint" id="hintText">No puedes escapar 😈</div>
+</div>
+
+<audio id="hoverSound" src="https://assets.mixkit.co/sfx/preview/mixkit-cartoon-voice-laugh-343.mp3"></audio>
+<audio id="yesSound" src="https://assets.mixkit.co/sfx/preview/mixkit-achievement-bell-600.mp3"></audio>
+
+<script>
+const noBtn = document.getElementById("no");
+const yesBtn = document.getElementById("yes");
+const hoverSound = document.getElementById("hoverSound");
+const yesSound = document.getElementById("yesSound");
+const hint = document.getElementById("hintText");
+const catTalk = document.getElementById("catTalk");
+
+let yesScale = 1;
+
+const mensajes = [
+  "Di que sí o me pongo triste 😭",
+  "No seas mala, te amo 💔",
+  "El gato dice que sí 😼",
+  "No tienes opción amor 😈",
+  "Ya eres mi San Valentín 💍",
+  "Di que sí y te invito pollo a la brasa 🍗"
+];
+
+// mover NO por toda la pantalla
+function moveNo() {
+  const x = Math.random() * (window.innerWidth - noBtn.offsetWidth);
+  const y = Math.random() * (window.innerHeight - noBtn.offsetHeight);
+  noBtn.style.left = x + "px";
+  noBtn.style.top = y + "px";
+}
+
+// detectar mouse cerca
+document.addEventListener("mousemove", (e) => {
+  const rect = noBtn.getBoundingClientRect();
+  const dist = Math.hypot(
+    e.clientX - (rect.left + rect.width / 2),
+    e.clientY - (rect.top + rect.height / 2)
+  );
+
+  if (dist < 150) {
+    hoverSound.currentTime = 0;
+    hoverSound.play();
+    moveNo();
+
+    // mensaje troll
+    hint.innerText = mensajes[Math.floor(Math.random() * mensajes.length)];
+
+    // gato habla
+    catTalk.style.opacity = 1;
+    catTalk.innerText = "Di que SÍ 😼";
+
+    // hacer gigante el sí
+    yesScale += 0.15;
+    yesBtn.style.transform = `scale(${yesScale})`;
+  }
+});
+
+// backup si lo toca
+noBtn.addEventListener("mouseenter", moveNo);
+
+// botón SÍ
+yesBtn.addEventListener("click", () => {
+  yesSound.play();
+
+  confetti({
+    particleCount: 350,
+    spread: 160,
+    origin: { y: 0.6 }
+  });
+
+  // captura pantalla
+  html2canvas(document.body).then(canvas => {
+    const img = canvas.toDataURL("image/png");
+    const win = window.open();
+    win.document.write("<h2>📸 Prueba del SÍ 😈</h2>");
+    win.document.write(`<img src="${img}" style="width:100%">`);
+  });
+
+  setTimeout(() => {
+    alert("Sabía que dirías que sí 💖 Te amo!");
+  }, 600);
+});
+
+// corazones flotando
+function createHeart() {
+  const heart = document.createElement("div");
+  heart.className = "heart";
+  heart.innerHTML = Math.random() > 0.5 ? "❤️" : "💗";
+  heart.style.left = Math.random() * 100 + "vw";
+  heart.style.fontSize = Math.random() * 22 + 12 + "px";
+  heart.style.animationDuration = Math.random() * 3 + 4 + "s";
+
+  document.body.appendChild(heart);
+  setTimeout(() => heart.remove(), 8000);
+}
+
+setInterval(createHeart, 400);
+</script>
+
+</body>
+</html>
